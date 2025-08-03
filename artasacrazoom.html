@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificator de Întâlniri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .snackbar {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: visibility 0s, opacity 0.5s linear;
+        }
+        .snackbar.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-7xl mx-auto bg-gray-800 rounded-xl shadow-2xl p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-blue-400 mb-2">Planificator Întâlniri Studenți</h1>
+            <p class="text-gray-400 text-lg">Organizează sesiunile individuale pe Zoom cu 14 studenți până pe 29 septembrie 2025.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Panou de introducere și Legendă -->
+            <div class="lg:col-span-1 bg-gray-700 p-6 rounded-lg shadow-inner">
+                <h2 class="text-2xl font-bold text-gray-200 mb-4">Informații și Legenda</h2>
+                <p class="text-gray-300 mb-4">
+                    Completează detaliile întâlnirilor pentru fiecare student în secțiunea alăturată. Apasă butonul **"Salvează"** pentru a-ți salva munca.
+                </p>
+                <div class="space-y-2">
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-emerald-500 rounded-full mr-2"></div>
+                        <span class="text-gray-300">Data Curentă</span>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-yellow-500 rounded-full mr-2"></div>
+                        <span class="text-gray-300">Întâlnire Programată</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="lg:col-span-2 bg-gray-700 p-6 rounded-lg shadow-inner">
+                <h2 class="text-2xl font-bold text-gray-200 text-center mt-8 mb-4">Calendar August 2025</h2>
+                <div id="august-calendar" class="grid grid-cols-7 gap-1 text-center text-gray-200">
+                    <div class="font-bold text-blue-400">L</div>
+                    <div class="font-bold text-blue-400">Ma</div>
+                    <div class="font-bold text-blue-400">Mi</div>
+                    <div class="font-bold text-blue-400">J</div>
+                    <div class="font-bold text-blue-400">V</div>
+                    <div class="font-bold text-blue-400">S</div>
+                    <div class="font-bold text-blue-400">D</div>
+                    <!-- Zilele lunii august vor fi generate de JavaScript -->
+                </div>
+                
+                <h2 class="text-2xl font-bold text-gray-200 text-center mt-8 mb-4">Calendar Septembrie 2025</h2>
+                <div id="september-calendar" class="grid grid-cols-7 gap-1 text-center text-gray-200">
+                    <div class="font-bold text-blue-400">L</div>
+                    <div class="font-bold text-blue-400">Ma</div>
+                    <div class="font-bold text-blue-400">Mi</div>
+                    <div class="font-bold text-blue-400">J</div>
+                    <div class="font-bold text-blue-400">V</div>
+                    <div class="font-bold text-blue-400">S</div>
+                    <div class="font-bold text-blue-400">D</div>
+                    <!-- Zilele lunii septembrie vor fi generate de JavaScript -->
+                </div>
+            </div>
+        </main>
+
+        <div class="mt-10">
+            <div class="flex justify-center mb-6">
+                <button id="save-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-colors duration-200">
+                    Salvează
+                </button>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-200 mb-6 text-center">Tabel de Programări</h2>
+            <div id="student-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Studenții vor fi generați aici din JavaScript -->
+            </div>
+        </div>
+    </div>
+    <div id="snackbar" class="snackbar">Date salvate cu succes!</div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const numStudents = 14;
+            const studentList = document.getElementById('student-list');
+            const augustCalendar = document.getElementById('august-calendar');
+            const septemberCalendar = document.getElementById('september-calendar');
+            const saveButton = document.getElementById('save-button');
+            const snackbar = document.getElementById('snackbar');
+            const today = new Date();
+            const todayString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+
+            function showSnackbar(message) {
+                snackbar.textContent = message;
+                snackbar.classList.add('show');
+                setTimeout(() => {
+                    snackbar.classList.remove('show');
+                }, 3000);
+            }
+
+            // Funcție pentru a genera calendarul pentru o anumită lună
+            function generateCalendar(year, month, container) {
+                const firstDayOfMonth = new Date(year, month, 1).getDay();
+                const emptyDays = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1; // 0=Duminică, 1=Luni...
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const monthString = (month + 1).toString().padStart(2, '0');
+
+                // Clear existing days
+                container.innerHTML = `
+                    <div class="font-bold text-blue-400">L</div>
+                    <div class="font-bold text-blue-400">Ma</div>
+                    <div class="font-bold text-blue-400">Mi</div>
+                    <div class="font-bold text-blue-400">J</div>
+                    <div class="font-bold text-blue-400">V</div>
+                    <div class="font-bold text-blue-400">S</div>
+                    <div class="font-bold text-blue-400">D</div>
+                `;
+                
+                // Add empty divs for alignment
+                for (let i = 0; i < emptyDays; i++) {
+                    const emptyDayDiv = document.createElement('div');
+                    container.appendChild(emptyDayDiv);
+                }
+
+                // Add days
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dayDiv = document.createElement('div');
+                    dayDiv.textContent = day;
+                    dayDiv.className = 'p-2 rounded-md transition-colors duration-200';
+                    dayDiv.id = `day-${year}-${monthString}-${day.toString().padStart(2, '0')}`;
+                    container.appendChild(dayDiv);
+                }
+            }
+
+            // Funcție pentru a evidenția zilele programate în calendar
+            function highlightScheduledDates() {
+                // Resetăm toate evidențierile
+                document.querySelectorAll('.p-2').forEach(dayDiv => {
+                    dayDiv.classList.remove('bg-yellow-500', 'bg-emerald-500', 'font-bold', 'text-white', 'text-black');
+                    const textElements = dayDiv.querySelectorAll('.text-xs');
+                    textElements.forEach(el => el.remove());
+                });
+
+                // Colectăm toate întâlnirile programate
+                const meetingsByDate = {};
+                for (let i = 1; i <= numStudents; i++) {
+                    const studentData = JSON.parse(localStorage.getItem(`student-${i}`)) || {};
+                    ['session1', 'session2'].forEach(session => {
+                        const date = studentData[session]?.date;
+                        const time = studentData[session]?.time;
+                        const name = studentData.name;
+                        if (date && time && name) {
+                            if (!meetingsByDate[date]) {
+                                meetingsByDate[date] = [];
+                            }
+                            meetingsByDate[date].push({ name, time });
+                        }
+                    });
+                }
+                
+                // Evidențiem zilele programate și adăugăm detalii
+                Object.keys(meetingsByDate).forEach(date => {
+                    const dayDiv = document.getElementById(`day-${date}`);
+                    if (dayDiv) {
+                        dayDiv.classList.add('bg-yellow-500', 'font-bold', 'text-black', 'text-white');
+                        const meetings = meetingsByDate[date];
+                        meetings.forEach(meeting => {
+                            const meetingDetails = document.createElement('p');
+                            meetingDetails.className = 'text-xs leading-tight mt-1';
+                            meetingDetails.textContent = `${meeting.name} la ${meeting.time}`;
+                            dayDiv.appendChild(meetingDetails);
+                        });
+                    }
+                });
+
+                // Evidențiem ziua curentă, cu prioritate
+                const todayDayDiv = document.getElementById(`day-${todayString}`);
+                if (todayDayDiv) {
+                    todayDayDiv.classList.remove('bg-yellow-500', 'text-white');
+                    todayDayDiv.classList.add('bg-emerald-500', 'font-bold', 'text-black');
+                }
+            }
+
+            // Funcție pentru a genera interfața pentru un singur student
+            function createStudentCard(studentIndex) {
+                const studentData = JSON.parse(localStorage.getItem(`student-${studentIndex}`)) || {};
+                
+                const card = document.createElement('div');
+                card.className = 'bg-gray-700 p-6 rounded-lg shadow-xl';
+                card.innerHTML = `
+                    <h3 class="text-xl font-bold mb-4 text-blue-300">Studentul #${studentIndex}</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="student-name-${studentIndex}" class="block text-sm font-medium text-gray-400">Nume Student</label>
+                            <input type="text" id="student-name-${studentIndex}" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" value="${studentData.name || ''}" placeholder="Ex: Popescu Ion">
+                        </div>
+                        <!-- Sesiunea 1 -->
+                        <div>
+                            <label for="session1-date-${studentIndex}" class="block text-sm font-medium text-gray-400">Sesiunea 1 - Data</label>
+                            <input type="date" id="session1-date-${studentIndex}" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" value="${studentData.session1?.date || ''}" min="${todayString}" max="2025-09-29">
+                        </div>
+                        <div>
+                            <label for="session1-time-${studentIndex}" class="block text-sm font-medium text-gray-400">Sesiunea 1 - Ora</label>
+                            <input type="time" id="session1-time-${studentIndex}" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" value="${studentData.session1?.time || ''}">
+                        </div>
+                        <!-- Sesiunea 2 -->
+                        <div>
+                            <label for="session2-date-${studentIndex}" class="block text-sm font-medium text-gray-400">Sesiunea 2 - Data</label>
+                            <input type="date" id="session2-date-${studentIndex}" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" value="${studentData.session2?.date || ''}" min="${todayString}" max="2025-09-29">
+                        </div>
+                        <div>
+                            <label for="session2-time-${studentIndex}" class="block text-sm font-medium text-gray-400">Sesiunea 2 - Ora</label>
+                            <input type="time" id="session2-time-${studentIndex}" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" value="${studentData.session2?.time || ''}">
+                        </div>
+                        <div>
+                            <label for="notes-${studentIndex}" class="block text-sm font-medium text-gray-400">Observații</label>
+                            <textarea id="notes-${studentIndex}" rows="2" class="mt-1 block w-full rounded-md bg-gray-800 border-gray-600 text-white shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2" placeholder="Adaugă notițe...">${studentData.notes || ''}</textarea>
+                        </div>
+                    </div>
+                `;
+                studentList.appendChild(card);
+            }
+
+            // Funcție pentru a salva datele studentului în localStorage
+            function saveStudentData(studentIndex) {
+                const name = document.getElementById(`student-name-${studentIndex}`).value;
+                const session1Date = document.getElementById(`session1-date-${studentIndex}`).value;
+                const session1Time = document.getElementById(`session1-time-${studentIndex}`).value;
+                const session2Date = document.getElementById(`session2-date-${studentIndex}`).value;
+                const session2Time = document.getElementById(`session2-time-${studentIndex}`).value;
+                const notes = document.getElementById(`notes-${studentIndex}`).value;
+
+                const studentData = {
+                    name,
+                    session1: { date: session1Date, time: session1Time },
+                    session2: { date: session2Date, time: session2Time },
+                    notes
+                };
+
+                localStorage.setItem(`student-${studentIndex}`, JSON.stringify(studentData));
+            }
+
+            // Funcție pentru a salva toate datele la apăsarea butonului
+            function saveAllData() {
+                for (let i = 1; i <= numStudents; i++) {
+                    saveStudentData(i);
+                }
+                highlightScheduledDates();
+                showSnackbar('Date salvate cu succes!');
+            }
+
+            // Inițializăm aplicația
+            function init() {
+                generateCalendar(2025, 7, augustCalendar); // August is month 7 (0-based)
+                generateCalendar(2025, 8, septemberCalendar); // September is month 8 (0-based)
+                for (let i = 1; i <= numStudents; i++) {
+                    createStudentCard(i);
+                }
+                highlightScheduledDates();
+                saveButton.addEventListener('click', saveAllData);
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
